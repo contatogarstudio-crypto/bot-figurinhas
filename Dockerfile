@@ -13,6 +13,7 @@ WORKDIR /app
 
 COPY package*.json ./
 RUN npm ci
+RUN npm install --no-save --package-lock=false pg@8 @types/pg@8
 
 COPY . .
 
