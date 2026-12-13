@@ -161,7 +161,7 @@ function stepFilter(fit: FitMode, [fps, , detail]: readonly [number, number, num
 
 async function encodeWebp(source: string, output: string, filter: string, quality: number, timeoutMs = 120_000): Promise<number> {
   await ffmpeg(['-loglevel', 'error', '-i', source, '-an', '-vf', filter,
-    '-c:v', 'libwebp_anim', '-lossless', '0', '-quality', String(quality), '-compression_level', '4',
+    '-c:v', 'libwebp_anim', '-lossless', '0', '-quality', String(quality),'-compression_level', '2',
     '-loop', '0', '-f', 'webp', output], timeoutMs);
   return (await stat(output)).size;
 }
@@ -225,7 +225,7 @@ export async function stillToAnimated(webp: Buffer, durationMs: number): Promise
       '-vf', `scale=${STICKER_SIZE}:${STICKER_SIZE}:force_original_aspect_ratio=decrease,` +
         `pad=${STICKER_SIZE}:${STICKER_SIZE}:-1:-1:color=0x00000000,format=rgba,` +
         `geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(eq(mod(N,2),1)*lt(X,2)*lt(Y,2),alpha(X,Y)*0.96,alpha(X,Y))'`,
-      '-c:v', 'libwebp_anim', '-lossless', '0', '-quality', '80', '-compression_level', '4', '-loop', '0', '-f', 'webp', output], 60_000);
+      '-c:v', 'libwebp_anim', '-lossless', '0', '-quality', '80','-compression_level', '2', '-loop', '0', '-f', 'webp', output], 60_000);
     return readFile(output);
   });
 }
@@ -351,7 +351,7 @@ export async function createAnimatedSticker(input: Buffer, options: StickerOptio
       const tried = await encodeStep(i);
       if (tried.size <= limit) chosen = tried;
     }
-    if (chosen?.i === first) {
+   if (process.env.FAST_MODE !== 'true' && chosen?.i === first) {
       for (let climbs = 0; climbs < 2 && chosen.i > 0 && chosen.size < limit * ROOM_TO_CLIMB; climbs++) {
         const better = await encodeStep(chosen.i - 1);
         if (better.size > limit) break;
