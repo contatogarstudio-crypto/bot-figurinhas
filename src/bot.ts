@@ -8,6 +8,7 @@ import makeWASocket, {
   type GroupMetadata, type WAMessage, type WASocket,
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
+import { usePostgresAuthState } from './postgres-auth.js';
 import qrcode from 'qrcode-terminal';
 import {
   ADMIN_HELP_TEXT, allowedNumberWarnings, autoStickerMedia, choppyNotice, clipLength, commandArgument, findMedia, findMessageLink, findSticker, formatTime,
@@ -1981,7 +1982,9 @@ function showQr(qr: string): void {
 
 async function connect(): Promise<void> {
   await mkdir(AUTH_DIR, { recursive: true });
-  const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+   const { state, saveCreds } = process.env.DATABASE_URL
+    ? await usePostgresAuthState(process.env.DATABASE_URL)
+    : await useMultiFileAuthState(AUTH_DIR);
   const { version, fromWhatsApp } = await whatsAppVersion();
   if (DEBUG) log.debug(`versão do WhatsApp Web ${version.join('.')} (${fromWhatsApp ? 'perguntada ao WhatsApp' : 'reserva: não deu para perguntar'})`);
   const current = makeWASocket({ version, auth: state, logger, markOnlineOnConnect: false, syncFullHistory: false });
